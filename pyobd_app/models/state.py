@@ -2,7 +2,7 @@
 
 from dataclasses import asdict, dataclass
 from enum import Enum
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 
 class ConnectionStatus(str, Enum):
@@ -114,7 +114,7 @@ class ReadinessMonitor:
 class MisfireResult:
     cylinder: int
     result: str
-    count: int
+    count: Optional[float]
 
     def as_mapping(self) -> Dict[str, Any]:
         return asdict(self)

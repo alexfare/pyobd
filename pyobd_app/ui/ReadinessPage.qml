@@ -153,7 +153,11 @@ ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: 14
                         Label { text: "Cylinder " + modelData.cylinder; font.bold: true; color: "#172033"; Layout.fillWidth: true }
-                        Label { text: modelData.result; font.bold: true; color: modelData.count === 0 ? "#18864b" : "#c2410c" }
+                        Label {
+                            text: modelData.result
+                            font.bold: true
+                            color: modelData.count === 0 ? "#18864b" : modelData.count > 0 ? "#c2410c" : "#64748b"
+                        }
                     }
                 }
                 Label {

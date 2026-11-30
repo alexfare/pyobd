@@ -1,5 +1,6 @@
 """Headless connection, polling, and diagnostic service for v3."""
 
+from math import isfinite
 from queue import Empty, Queue
 import threading
 import time
@@ -372,10 +373,15 @@ class VehicleService:
                 continue
             response = self._connection.query(command)
             value = getattr(response, "value", None)
-            count = int(getattr(value, "MISFIRE_COUNT", 0)) if value is not None else 0
-            rows.append(MisfireResult(
-                cylinder, "{} misfires".format(count), count
-            ))
+            test = getattr(value, "MISFIRE_COUNT", None)
+            # Real monitors return a MonitorTest. Demo supplies a scalar count.
+            count = getattr(test, "value", test)
+            count = getattr(count, "magnitude", count)
+            if count is None or not isfinite(count) or count < 0:
+                rows.append(MisfireResult(cylinder, "No data", None))
+            else:
+                result = "1 misfire" if count == 1 else "{:g} misfires".format(count)
+                rows.append(MisfireResult(cylinder, result, count))
         if not self._stop_event.is_set():
             self._event_sink.publish(AppEvent(EventChannel.MISFIRE, tuple(rows)))
 
