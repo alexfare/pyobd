@@ -8,13 +8,15 @@ from PySide6.QtGui import QGuiApplication, QIcon
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
 
+from .app_info import APP_VERSION
 from .app_model import AppModel
 
 
 def main():
     QQuickStyle.setStyle("Basic")
     app = QGuiApplication(sys.argv)
-    app.setApplicationDisplayName("pyOBD v3")
+    app.setApplicationVersion(APP_VERSION)
+    app.setApplicationDisplayName("pyOBD v" + APP_VERSION)
     app.setOrganizationName("Fare Brothers, LLC")
 
     project_root = Path(__file__).resolve().parent.parent
