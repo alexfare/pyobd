@@ -3,6 +3,7 @@
 import csv
 import datetime
 import json
+from math import isfinite
 from pathlib import Path
 import re
 import time
@@ -23,7 +24,7 @@ class RecordingService:
     def active(self):
         return self._file is not None
 
-    def start(self, name, selected_pids, vehicle="Unassigned"):
+    def start(self, name, selected_pids, vehicle="Unassigned", smart_scan=None):
         self.stop()
         self.directory.mkdir(parents=True, exist_ok=True)
         stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
@@ -31,7 +32,6 @@ class RecordingService:
         csv_path = self.directory / "{}-{}.csv".format(stamp, safe_name)
         self._file = csv_path.open("w", newline="", encoding="utf-8")
         self._writer = csv.writer(self._file)
-        self._writer.writerow(["Timestamp", "Elapsed Seconds", "PID", "Sensor", "Value"])
         self._started = time.monotonic()
         self.selected_pids = set(selected_pids)
         self.samples = 0
@@ -45,7 +45,10 @@ class RecordingService:
             "duration_seconds": 0,
             "metadata_path": csv_path.with_suffix(".json"),
         }
+        if smart_scan is not None:
+            self._metadata["smart_scan"] = smart_scan
         try:
+            self._writer.writerow(["Timestamp", "Elapsed Seconds", "PID", "Sensor", "Value"])
             self._write_metadata()
         except OSError:
             self._file.close()
@@ -59,6 +62,8 @@ class RecordingService:
     def write(self, readings):
         if not self.active:
             return
+        previous_samples = self.samples
+        scan = self._metadata.get("smart_scan")
         for reading in readings:
             if reading.pid not in self.selected_pids:
                 continue
@@ -69,28 +74,52 @@ class RecordingService:
                 reading.pid, reading.label, value,
             ])
             self.samples += 1
-        if self.samples and self.samples % 25 == 0:
+            if scan is not None:
+                self._summarize_reading(scan["readings"][reading.pid], reading)
+        if self.samples // 25 > previous_samples // 25:
             self._file.flush()
 
-    def stop(self):
+    @staticmethod
+    def _summarize_reading(row, reading):
+        row["samples"] += 1
+        try:
+            value = float(reading.value.replace(",", ""))
+        except (TypeError, ValueError):
+            return
+        if not isfinite(value):
+            return
+        if row["numeric_samples"] and row["unit"] != reading.unit:
+            return
+        row["unit"] = reading.unit
+        row["numeric_samples"] += 1
+        row["low"] = value if row["low"] is None else min(row["low"], value)
+        row["high"] = value if row["high"] is None else max(row["high"], value)
+        lower, upper = row["minimum"], row["maximum"]
+        if (lower is not None and value < lower) or (upper is not None and value > upper):
+            row["outside"] += 1
+
+    def stop(self, interrupted=False):
         if not self.active:
             return None
         duration = max(0.0, time.monotonic() - self._started)
-        self._file.flush()
-        self._file.close()
+        file = self._file
         self._file = None
         self._writer = None
-        self._metadata.update({
-            "ended_at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
-            "samples": self.samples,
-            "duration_seconds": round(duration, 3),
-        })
-        self._write_metadata()
-        result = dict(self._metadata)
-        self._metadata = None
-        self._started = None
-        self.selected_pids.clear()
-        return result
+        try:
+            file.close()
+            self._metadata.update({
+                "ended_at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+                "samples": self.samples,
+                "duration_seconds": round(duration, 3),
+            })
+            if "smart_scan" in self._metadata:
+                self._metadata["smart_scan"]["interrupted"] = interrupted
+            self._write_metadata()
+            return dict(self._metadata)
+        finally:
+            self._metadata = None
+            self._started = None
+            self.selected_pids.clear()
 
     def _write_metadata(self):
         path = self._metadata["metadata_path"]

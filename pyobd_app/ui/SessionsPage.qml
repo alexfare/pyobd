@@ -21,6 +21,7 @@ ColumnLayout {
         Layout.margins: 18
         Label { text: appModel.recordedSessions.length + " recorded sessions"; color: "#64748b"; Layout.fillWidth: true }
         Label { text: appModel.replayStatus; color: "#64748b" }
+        Button { text: "Scan results"; visible: !!selectedSession.smart_scan; onClicked: scanResults.open() }
         Button { text: appModel.replayActive ? "Stop" : "Replay"; enabled: appModel.replayActive || !!selectedSession.csv_path; onClicked: appModel.replayActive ? appModel.stop_session_replay() : appModel.start_session_replay(selectedSession.csv_path) }
         Button { text: "Rename"; enabled: !!selectedSession.csv_path; onClicked: { renameField.text = selectedSession.name || ""; renameDialog.open() } }
         Button { text: "Export"; enabled: !!selectedSession.csv_path; onClicked: exportDialog.open() }
@@ -73,6 +74,8 @@ ColumnLayout {
             }
         }
     }
+
+    SmartScanResultsDialog { id: scanResults; scan: root.selectedSession.smart_scan || ({}) }
 
     Dialog {
         id: renameDialog

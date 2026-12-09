@@ -1,0 +1,105 @@
+[
+  {
+    "id": "general_health",
+    "name": "I’m not sure / general check",
+    "guide": "Start here if you’re unsure. The scan records common readings such as engine speed and temperature.",
+    "description": "A balanced scan of engine, fuel-control, temperature and electrical readings.",
+    "default_mode": "Idle",
+    "pids": [
+      {"pid": "010C", "name": "Engine RPM", "role": "Essential", "reason": "Operating-speed reference for other readings."},
+      {"pid": "010D", "name": "Vehicle Speed", "role": "Essential", "reason": "Separates idle, acceleration and cruising."},
+      {"pid": "0104", "name": "Calculated Engine Load", "role": "Essential", "reason": "Identifies light, moderate and high load."},
+      {"pid": "0105", "name": "Engine Coolant Temperature", "role": "Essential", "reason": "Distinguishes cold and warm operation."},
+      {"pid": "0106", "name": "Short Term Fuel Trim - Bank 1", "role": "Supporting", "reason": "Shows immediate fuel correction."},
+      {"pid": "0107", "name": "Long Term Fuel Trim - Bank 1", "role": "Supporting", "reason": "Shows learned fuel correction."},
+      {"pid": "0110", "name": "Mass Air Flow", "role": "Supporting", "reason": "Measures incoming airflow where supported."},
+      {"pid": "010B", "name": "Intake Manifold Pressure", "role": "Supporting", "reason": "Provides engine-load and intake-pressure context."},
+      {"pid": "0111", "name": "Throttle Position", "role": "Supporting", "reason": "Identifies throttle response."},
+      {"pid": "0142", "name": "Control Module Voltage", "role": "Supporting", "reason": "Monitors electrical-system voltage."}
+    ]
+  },
+  {
+    "id": "rough_idle",
+    "name": "Shakes or stalls while stopped",
+    "guide": "Record while safely parked to capture changes in engine speed and fuel adjustments.",
+    "description": "Focuses on idle stability, fuel correction, airflow and engine temperature.",
+    "default_mode": "Idle",
+    "pids": [
+      {"pid": "010C", "name": "Engine RPM", "role": "Essential", "reason": "Measures idle speed and instability."},
+      {"pid": "010D", "name": "Vehicle Speed", "role": "Essential", "reason": "Confirms the vehicle remained stationary."},
+      {"pid": "0105", "name": "Engine Coolant Temperature", "role": "Essential", "reason": "Confirms whether the engine is warm."},
+      {"pid": "0106", "name": "Short Term Fuel Trim - Bank 1", "role": "Essential", "reason": "Shows immediate fueling correction at idle."},
+      {"pid": "0107", "name": "Long Term Fuel Trim - Bank 1", "role": "Essential", "reason": "Shows learned fueling correction."},
+      {"pid": "0108", "name": "Short Term Fuel Trim - Bank 2", "role": "Supporting", "reason": "Compares bank behavior."},
+      {"pid": "0109", "name": "Long Term Fuel Trim - Bank 2", "role": "Supporting", "reason": "Compares learned bank corrections."},
+      {"pid": "0110", "name": "Mass Air Flow", "role": "Supporting", "reason": "Evaluates airflow measurement at idle."},
+      {"pid": "010B", "name": "Intake Manifold Pressure", "role": "Supporting", "reason": "Helps identify abnormal intake pressure."},
+      {"pid": "010E", "name": "Timing Advance", "role": "Optional", "reason": "Shows timing changes during unstable idle."}
+    ]
+  },
+  {
+    "id": "misfire",
+    "name": "Engine stumbles or jerks",
+    "guide": "Record engine readings around the time you notice the stumble.",
+    "description": "Collects operating conditions that help interpret misfire counters and trouble codes.",
+    "default_mode": "Drive",
+    "pids": [
+      {"pid": "010C", "name": "Engine RPM", "role": "Essential", "reason": "Identifies the speed range where the concern occurs."},
+      {"pid": "0104", "name": "Calculated Engine Load", "role": "Essential", "reason": "Identifies whether the concern occurs under load."},
+      {"pid": "0105", "name": "Engine Coolant Temperature", "role": "Essential", "reason": "Separates cold and warm behavior."},
+      {"pid": "0106", "name": "Short Term Fuel Trim - Bank 1", "role": "Supporting", "reason": "Shows fueling response during the event."},
+      {"pid": "0107", "name": "Long Term Fuel Trim - Bank 1", "role": "Supporting", "reason": "Shows persistent fuel correction."},
+      {"pid": "0110", "name": "Mass Air Flow", "role": "Supporting", "reason": "Provides airflow context."},
+      {"pid": "010B", "name": "Intake Manifold Pressure", "role": "Supporting", "reason": "Provides load and intake-pressure context."},
+      {"pid": "010E", "name": "Timing Advance", "role": "Supporting", "reason": "Shows ignition timing during the event."},
+      {"pid": "0142", "name": "Control Module Voltage", "role": "Optional", "reason": "Identifies voltage instability affecting ignition."}
+    ]
+  },
+  {
+    "id": "low_power",
+    "name": "Feels slow when accelerating",
+    "guide": "Record how the engine responds during normal driving.",
+    "description": "Focuses on airflow, load, throttle response, fueling and ignition timing.",
+    "default_mode": "Drive",
+    "pids": [
+      {"pid": "010C", "name": "Engine RPM", "role": "Essential", "reason": "Provides the engine-speed reference."},
+      {"pid": "010D", "name": "Vehicle Speed", "role": "Essential", "reason": "Measures vehicle response."},
+      {"pid": "0104", "name": "Calculated Engine Load", "role": "Essential", "reason": "Shows requested engine output."},
+      {"pid": "0111", "name": "Throttle Position", "role": "Essential", "reason": "Shows throttle demand."},
+      {"pid": "0110", "name": "Mass Air Flow", "role": "Supporting", "reason": "Shows airflow increase under load."},
+      {"pid": "010B", "name": "Intake Manifold Pressure", "role": "Supporting", "reason": "Shows manifold-pressure response."},
+      {"pid": "0106", "name": "Short Term Fuel Trim - Bank 1", "role": "Supporting", "reason": "Shows immediate fuel correction."},
+      {"pid": "0107", "name": "Long Term Fuel Trim - Bank 1", "role": "Supporting", "reason": "Shows learned fuel correction."},
+      {"pid": "010E", "name": "Timing Advance", "role": "Supporting", "reason": "Shows ignition timing under load."},
+      {"pid": "010A", "name": "Fuel Pressure", "role": "Optional", "reason": "Shows available fuel pressure where supported."}
+    ]
+  },
+  {
+    "id": "overheating",
+    "name": "Temperature runs higher than usual",
+    "guide": "Compare engine temperature with speed and load. If you see an overheating warning, stop safely and follow your vehicle’s instructions.",
+    "description": "Tracks temperature against engine speed, load and vehicle speed.",
+    "default_mode": "Drive",
+    "pids": [
+      {"pid": "0105", "name": "Engine Coolant Temperature", "role": "Essential", "reason": "Primary engine temperature measurement."},
+      {"pid": "010C", "name": "Engine RPM", "role": "Essential", "reason": "Provides operating-speed context."},
+      {"pid": "010D", "name": "Vehicle Speed", "role": "Essential", "reason": "Compares stopped and moving airflow."},
+      {"pid": "0104", "name": "Calculated Engine Load", "role": "Supporting", "reason": "Shows heat-producing engine load."},
+      {"pid": "015C", "name": "Engine Oil Temperature", "role": "Supporting", "reason": "Adds temperature context where supported."},
+      {"pid": "010F", "name": "Intake Air Temperature", "role": "Optional", "reason": "Provides intake-temperature context."}
+    ]
+  },
+  {
+    "id": "charging",
+    "name": "Battery light or electrical trouble",
+    "guide": "Record the voltage reported by the vehicle while the engine is running.",
+    "description": "Tracks system voltage relative to engine speed and load.",
+    "default_mode": "Idle",
+    "pids": [
+      {"pid": "0142", "name": "Control Module Voltage", "role": "Essential", "reason": "Measures voltage reported by the control module."},
+      {"pid": "010C", "name": "Engine RPM", "role": "Essential", "reason": "Compares voltage at different engine speeds."},
+      {"pid": "0104", "name": "Calculated Engine Load", "role": "Supporting", "reason": "Provides engine-load context."},
+      {"pid": "0105", "name": "Engine Coolant Temperature", "role": "Optional", "reason": "Identifies temperature-related behavior."}
+    ]
+  }
+]

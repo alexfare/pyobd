@@ -48,7 +48,7 @@ ApplicationWindow {
                     Layout.fillHeight: true
                     clip: true
                     spacing: 8
-                    model: ["Overview", "Dashboard", "Live Data", "Graphs", "Diagnostics", "Readiness", "Freeze Frame", "Vehicles", "Sessions", "Settings"]
+                    model: ["Overview", "Dashboard", "Live Data", "Smart Scan", "Graphs", "Diagnostics", "Readiness", "Freeze Frame", "Vehicles", "Sessions", "Settings"]
                     delegate: Button {
                         required property string modelData
                         width: navigationList.width
@@ -148,6 +148,7 @@ ApplicationWindow {
                     if (appModel.page === "Dashboard") return dashboardPage
                     if (appModel.page === "Graphs") return graphsPage
                     if (appModel.page === "Live Data") return liveDataPage
+                    if (appModel.page === "Smart Scan") return smartScanPage
                     if (appModel.page === "Diagnostics") return diagnosticsPage
                     if (appModel.page === "Readiness") return readinessPage
                     if (appModel.page === "Freeze Frame") return freezeFramePage
@@ -186,6 +187,7 @@ ApplicationWindow {
     Component { id: graphsPage; GraphsPage {} }
     Component { id: connectionPage; ConnectionPage {} }
     Component { id: liveDataPage; LiveDataPage {} }
+    Component { id: smartScanPage; SmartScanPage {} }
     Component { id: diagnosticsPage; DiagnosticsPage {} }
     Component { id: readinessPage; ReadinessPage {} }
     Component { id: freezeFramePage; FreezeFramePage {} }
