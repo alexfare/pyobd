@@ -6,13 +6,6 @@ ColumnLayout {
     id: root
     spacing: 12
 
-    function categoryCount(category) {
-        let count = 0
-        for (let index = 0; index < appModel.diagnosticCodes.length; ++index)
-            if (appModel.diagnosticCodes[index].category === category) count++
-        return count
-    }
-
     RowLayout {
         Layout.fillWidth: true
         Layout.margins: 18
@@ -20,7 +13,7 @@ ColumnLayout {
         Button { text: "Code lookup"; onClicked: lookupDialog.open() }
         Button { text: "Clear codes"; enabled: appModel.connected; onClicked: clearDialog.open() }
         Item { Layout.fillWidth: true }
-        Label { text: appModel.diagnosticCodes.length + " codes"; color: "#64748b" }
+        Label { text: appModel.diagnosticSummary; color: "#64748b" }
     }
     RowLayout {
         Layout.fillWidth: true
@@ -44,7 +37,12 @@ ColumnLayout {
                     anchors.fill: parent
                     anchors.margins: 14
                     Label { text: modelData.name; color: "#64748b"; Layout.fillWidth: true }
-                    Label { text: root.categoryCount(modelData.name); color: modelData.colour; font.pixelSize: 20; font.bold: true }
+                    Label {
+                        text: appModel.diagnosticCategoryResults[modelData.name] || "—"
+                        color: text === "Couldn’t read" || text === "—" ? "#64748b" : modelData.colour
+                        font.pixelSize: text === "Couldn’t read" ? 14 : 20
+                        font.bold: true
+                    }
                 }
             }
         }

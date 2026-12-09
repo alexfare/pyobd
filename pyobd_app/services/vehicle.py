@@ -103,8 +103,8 @@ class VehicleService:
         self._event_sink.publish(AppEvent(EventChannel.VEHICLE_STATE, VehicleState()))
         self._event_sink.publish(AppEvent(EventChannel.SUPPORTED_PIDS, ()))
         self._event_sink.publish(AppEvent(EventChannel.TELEMETRY, ()))
-        self._event_sink.publish(AppEvent(EventChannel.DIAGNOSTIC_CODES, ()))
-        self._event_sink.publish(AppEvent(EventChannel.READINESS, ()))
+        self._event_sink.publish(AppEvent(EventChannel.DIAGNOSTIC_CODES, ((), {})))
+        self._event_sink.publish(AppEvent(EventChannel.READINESS, ((), False)))
         self._event_sink.publish(AppEvent(EventChannel.MISFIRE, ()))
         self._event_sink.publish(AppEvent(EventChannel.FREEZE_FRAME, ()))
         return not thread or not thread.is_alive()
@@ -321,30 +321,47 @@ class VehicleService:
 
     def _publish_diagnostics(self):
         rows = []
+        counts = {}
         for category, command in (
             ("Stored", obd.commands.GET_DTC),
             ("Pending", obd.commands.GET_CURRENT_DTC),
             ("Permanent", obd.commands.GET_PERMANENT_DTC),
         ):
-            response = self._connection.query(command)
-            for code, description in response.value or []:
-                rows.append(DiagnosticCode(str(code), category, str(description)))
-        if self._stop_event.is_set():
-            return
-        self._event_sink.publish(AppEvent(EventChannel.DIAGNOSTIC_CODES, tuple(rows)))
+            if self._stop_event.is_set():
+                return
+            try:
+                value = self._connection.query(command).value
+                if not isinstance(value, (list, tuple)):
+                    counts[category] = None
+                    continue
+                category_rows = [
+                    DiagnosticCode(str(code), category, str(description))
+                    for code, description in value
+                ]
+            except Exception as error:
+                counts[category] = None
+                self._event_sink.publish(AppEvent(EventChannel.DEBUG, "Couldn’t read {} codes: {}".format(category.lower(), error)))
+                continue
+            counts[category] = len(category_rows)
+            rows.extend(category_rows)
+        if not self._stop_event.is_set():
+            self._event_sink.publish(AppEvent(EventChannel.DIAGNOSTIC_CODES, (tuple(rows), counts)))
 
     def _publish_readiness(self):
-        response = self._connection.query(obd.commands.STATUS)
-        value = response.value
         rows = []
-        for attribute, name in READINESS_MONITORS:
-            monitor = getattr(value, attribute, None) if value is not None else None
-            supported = bool(monitor and monitor.available)
-            status = "Unsupported" if not supported else "Ready" if monitor.complete else "Not ready"
-            rows.append(ReadinessMonitor(name, status, supported))
-        if self._stop_event.is_set():
-            return
-        self._event_sink.publish(AppEvent(EventChannel.READINESS, tuple(rows)))
+        try:
+            value = self._connection.query(obd.commands.STATUS).value
+            if value is not None:
+                for attribute, name in READINESS_MONITORS:
+                    monitor = getattr(value, attribute)
+                    supported = bool(monitor.available)
+                    status = "Unsupported" if not supported else "Ready" if monitor.complete else "Not ready"
+                    rows.append(ReadinessMonitor(name, status, supported))
+        except Exception as error:
+            rows.clear()
+            self._event_sink.publish(AppEvent(EventChannel.DEBUG, "Couldn’t read readiness: {}".format(error)))
+        if not self._stop_event.is_set():
+            self._event_sink.publish(AppEvent(EventChannel.READINESS, (tuple(rows), not rows)))
 
     def _publish_freeze_frame(self):
         rows = []

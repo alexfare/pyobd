@@ -60,7 +60,9 @@ class AppModel(QObject):
         self._favorites_only = False
         self._live_selected = set()
         self._diagnostic_codes = []
+        self._diagnostic_category_counts = {}
         self._readiness = []
+        self._readiness_read_failed = False
         self._misfire_results = []
         self._freeze_frame = []
         self._operation_error = ""
@@ -161,12 +163,19 @@ class AppModel(QObject):
                 "available": bool(reading),
             })
             if item["type"] == "health":
-                count = len(self._diagnostic_codes)
-                item.update(value="No trouble codes" if count == 0 else "{} codes".format(count), unit="", available=self.connected)
+                item.update(value=self.diagnosticSummary, unit="", available=bool(self._diagnostic_category_counts))
             elif item["type"] == "readiness":
                 supported = [row for row in self._readiness if row.get("supported")]
                 ready = sum(row.get("status") == "Ready" for row in supported)
-                item.update(value="{} / {} ready".format(ready, len(supported)), unit="", available=bool(self._readiness))
+                if self._readiness_read_failed:
+                    value = "Couldn’t read readiness"
+                elif not self._readiness:
+                    value = "Readiness not checked"
+                elif not supported:
+                    value = "No supported monitors"
+                else:
+                    value = "{} / {} ready".format(ready, len(supported))
+                item.update(value=value, unit="", available=bool(self._readiness))
             elif item["type"] == "connection":
                 item.update(value=self.connectionStatus, unit=self.protocol if self.connected else "", available=True)
             elif item["type"] == "vehicle":
@@ -263,9 +272,34 @@ class AppModel(QObject):
     def diagnosticCodes(self):
         return self._diagnostic_codes
 
+    @Property("QVariantMap", notify=diagnosticsChanged)
+    def diagnosticCategoryResults(self):
+        return {
+            category: "Couldn’t read" if count is None else str(count)
+            for category, count in self._diagnostic_category_counts.items()
+        }
+
+    @Property(str, notify=diagnosticsChanged)
+    def diagnosticSummary(self):
+        counts = self._diagnostic_category_counts.values()
+        if not counts:
+            return "Codes not scanned"
+        if all(count is None for count in counts):
+            return "Couldn’t read codes"
+        if any(count is None for count in counts):
+            return "Incomplete code scan"
+        count = len(self._diagnostic_codes)
+        return "No trouble codes found" if not count else "{} code{}".format(
+            count, "" if count == 1 else "s"
+        )
+
     @Property("QVariantList", notify=diagnosticsChanged)
     def readinessResults(self):
         return self._readiness
+
+    @Property(bool, notify=diagnosticsChanged)
+    def readinessReadFailed(self):
+        return self._readiness_read_failed
 
     @Property("QVariantList", notify=diagnosticsChanged)
     def misfireResults(self):
@@ -1500,7 +1534,9 @@ class AppModel(QObject):
                 self._live_data = []
                 self._live_data_model.update_rows([])
                 self._diagnostic_codes = []
+                self._diagnostic_category_counts = {}
                 self._readiness = []
+                self._readiness_read_failed = False
                 self._misfire_results = []
                 self._freeze_frame = []
                 self.diagnosticsChanged.emit()
@@ -1559,10 +1595,12 @@ class AppModel(QObject):
             if self._page == "Live Data":
                 self._rebuild_live_data()
         elif event.channel == EventChannel.DIAGNOSTIC_CODES:
-            self._diagnostic_codes = [item.as_mapping() for item in event.payload]
+            rows, self._diagnostic_category_counts = event.payload
+            self._diagnostic_codes = [item.as_mapping() for item in rows]
             self.diagnosticsChanged.emit()
         elif event.channel == EventChannel.READINESS:
-            self._readiness = [item.as_mapping() for item in event.payload]
+            rows, self._readiness_read_failed = event.payload
+            self._readiness = [item.as_mapping() for item in rows]
             self.diagnosticsChanged.emit()
         elif event.channel == EventChannel.MISFIRE:
             self._misfire_results = [item.as_mapping() for item in event.payload]

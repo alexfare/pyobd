@@ -58,6 +58,7 @@ ColumnLayout {
 
         ColumnLayout {
             RowLayout {
+                visible: appModel.readinessResults.length > 0
                 Layout.fillWidth: true
                 Layout.leftMargin: 18
                 Layout.rightMargin: 18
@@ -86,6 +87,17 @@ ColumnLayout {
             Label {
                 text: "Readiness shows which emissions monitors have completed. Clearing diagnostic codes resets readiness."
                 color: "#64748b"
+                Layout.fillWidth: true
+                Layout.leftMargin: 18
+                Layout.rightMargin: 18
+                wrapMode: Text.Wrap
+            }
+            Label {
+                visible: appModel.readinessResults.length === 0
+                text: appModel.readinessReadFailed ? "Couldn’t read readiness. Select Refresh to try again."
+                    : appModel.connected ? "Select Refresh to check readiness."
+                    : "Connect to a vehicle to check readiness."
+                color: appModel.readinessReadFailed ? "#b45309" : "#64748b"
                 Layout.fillWidth: true
                 Layout.leftMargin: 18
                 Layout.rightMargin: 18
