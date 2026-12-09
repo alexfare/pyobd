@@ -7,7 +7,12 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Layout.margins: 18
-        Button { text: "Load freeze frame"; highlighted: true; enabled: appModel.connected; onClicked: appModel.refresh_freeze_frame() }
+        Button {
+            text: appModel.diagnosticOperation === "freeze_frame" ? "Loading…" : "Load freeze frame"
+            highlighted: true
+            enabled: appModel.connected && !appModel.diagnosticOperation
+            onClicked: appModel.refresh_freeze_frame()
+        }
         Item { Layout.fillWidth: true }
         Label { text: appModel.freezeFrameResults.length + " values"; color: "#64748b" }
     }

@@ -27,6 +27,7 @@ class EventChannel(str, Enum):
     MISFIRE = "misfire"
     FREEZE_FRAME = "freeze_frame"
     OPERATION_ERROR = "operation_error"
+    OPERATION_FINISHED = "operation_finished"
     UPDATE_STATUS = "update_status"
 
 

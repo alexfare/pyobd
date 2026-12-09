@@ -59,6 +59,8 @@ class AppModel(QObject):
         self._live_search = ""
         self._favorites_only = False
         self._live_selected = set()
+        self._diagnostic_operation = ""
+        self._diagnostic_updated_at = {}
         self._diagnostic_codes = []
         self._readiness = []
         self._misfire_results = []
@@ -262,6 +264,14 @@ class AppModel(QObject):
     @Property("QVariantList", notify=diagnosticsChanged)
     def diagnosticCodes(self):
         return self._diagnostic_codes
+
+    @Property(str, notify=diagnosticsChanged)
+    def diagnosticOperation(self):
+        return self._diagnostic_operation
+
+    @Property("QVariantMap", notify=diagnosticsChanged)
+    def diagnosticUpdatedAt(self):
+        return dict(self._diagnostic_updated_at)
 
     @Property("QVariantList", notify=diagnosticsChanged)
     def readinessResults(self):
@@ -1348,7 +1358,7 @@ class AppModel(QObject):
 
     @Slot()
     def refresh_diagnostics(self):
-        self._vehicle_service.request_diagnostics()
+        self._request_diagnostic_operation("diagnostics", self._vehicle_service.request_diagnostics)
 
     @Slot(str, result="QVariantList")
     def lookup_diagnostic_codes(self, query):
@@ -1361,19 +1371,30 @@ class AppModel(QObject):
 
     @Slot()
     def clear_diagnostics(self):
-        self._vehicle_service.clear_diagnostics()
+        self._request_diagnostic_operation("clear_diagnostics", self._vehicle_service.clear_diagnostics)
 
     @Slot()
     def refresh_readiness(self):
-        self._vehicle_service.request_readiness()
+        self._request_diagnostic_operation("readiness", self._vehicle_service.request_readiness)
 
     @Slot()
     def refresh_misfire(self):
-        self._vehicle_service.request_misfire()
+        self._request_diagnostic_operation("misfire", self._vehicle_service.request_misfire)
 
     @Slot()
     def refresh_freeze_frame(self):
-        self._vehicle_service.request_freeze_frame()
+        self._request_diagnostic_operation("freeze_frame", self._vehicle_service.request_freeze_frame)
+
+    def _request_diagnostic_operation(self, operation, request):
+        if self.connected and not self._diagnostic_operation:
+            self._diagnostic_operation = operation
+            request()
+            self.diagnosticsChanged.emit()
+
+    def _notify_diagnostic_results(self, operation):
+        if self.connected:
+            self._diagnostic_updated_at[operation] = time.strftime("%I:%M:%S %p").lstrip("0")
+        self.diagnosticsChanged.emit()
 
     @Slot(str, str, str)
     def add_vehicle_profile(self, nickname, vin, default_dashboard):
@@ -1492,6 +1513,9 @@ class AppModel(QObject):
             )
             if not self._connection.connected:
                 self._operation_error = ""
+                if self._connection.status.value != "Reconnecting":
+                    self._diagnostic_operation = ""
+                self._diagnostic_updated_at.clear()
                 self._readings = {}
                 self._history.clear()
                 self._refresh_dashboard_model()
@@ -1560,19 +1584,23 @@ class AppModel(QObject):
                 self._rebuild_live_data()
         elif event.channel == EventChannel.DIAGNOSTIC_CODES:
             self._diagnostic_codes = [item.as_mapping() for item in event.payload]
-            self.diagnosticsChanged.emit()
+            self._notify_diagnostic_results("diagnostics")
         elif event.channel == EventChannel.READINESS:
             self._readiness = [item.as_mapping() for item in event.payload]
-            self.diagnosticsChanged.emit()
+            self._notify_diagnostic_results("readiness")
         elif event.channel == EventChannel.MISFIRE:
             self._misfire_results = [item.as_mapping() for item in event.payload]
-            self.diagnosticsChanged.emit()
+            self._notify_diagnostic_results("misfire")
         elif event.channel == EventChannel.FREEZE_FRAME:
             self._freeze_frame = [item.as_mapping() for item in event.payload]
             self.diagnosticsChanged.emit()
         elif event.channel == EventChannel.OPERATION_ERROR:
             self._operation_error = str(event.payload)
             self._log.error(event.payload)
+        elif event.channel == EventChannel.OPERATION_FINISHED:
+            if event.payload == self._diagnostic_operation:
+                self._diagnostic_operation = ""
+                self.diagnosticsChanged.emit()
         elif event.channel == EventChannel.DEBUG:
             payload = event.payload
             message = payload[-1] if isinstance(payload, (list, tuple)) else payload

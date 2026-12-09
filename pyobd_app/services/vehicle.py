@@ -318,6 +318,8 @@ class VehicleService:
                 self._publish_misfire()
         except Exception as error:
             self._event_sink.publish(AppEvent(EventChannel.OPERATION_ERROR, str(error)))
+        finally:
+            self._event_sink.publish(AppEvent(EventChannel.OPERATION_FINISHED, operation))
 
     def _publish_diagnostics(self):
         rows = []

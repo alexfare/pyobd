@@ -7,6 +7,7 @@ ColumnLayout {
     property int readyCount: 0
     property int notReadyCount: 0
     property int unsupportedCount: 0
+    readonly property string selectedCheck: tabs.currentIndex === 0 ? "readiness" : "misfire"
     spacing: 10
 
     function updateCounts() {
@@ -33,10 +34,16 @@ ColumnLayout {
             color: "#64748b"
             Layout.fillWidth: true
         }
+        Label {
+            readonly property string updated: appModel.diagnosticUpdatedAt[root.selectedCheck] || ""
+            visible: updated.length > 0
+            text: "Updated " + updated
+            color: "#64748b"
+        }
         Button {
-            text: "Refresh"
+            text: appModel.diagnosticOperation === root.selectedCheck ? "Scanning…" : "Refresh"
             highlighted: true
-            enabled: appModel.connected
+            enabled: appModel.connected && !appModel.diagnosticOperation
             onClicked: tabs.currentIndex === 0 ? appModel.refresh_readiness() : appModel.refresh_misfire()
         }
     }
@@ -47,7 +54,7 @@ ColumnLayout {
         Layout.leftMargin: 18
         Layout.rightMargin: 18
         TabButton { text: "Readiness" }
-        TabButton { text: "Misfire Results"; onClicked: if (appModel.connected) appModel.refresh_misfire() }
+        TabButton { text: "Misfire Results"; onClicked: if (appModel.connected && !appModel.diagnosticOperation) appModel.refresh_misfire() }
     }
 
     StackLayout {

@@ -16,11 +16,26 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Layout.margins: 18
-        Button { text: "Scan codes"; highlighted: true; enabled: appModel.connected; onClicked: appModel.refresh_diagnostics() }
+        Button {
+            text: appModel.diagnosticOperation === "diagnostics" ? "Scanning…" : "Scan codes"
+            highlighted: true
+            enabled: appModel.connected && !appModel.diagnosticOperation
+            onClicked: appModel.refresh_diagnostics()
+        }
         Button { text: "Code lookup"; onClicked: lookupDialog.open() }
-        Button { text: "Clear codes"; enabled: appModel.connected; onClicked: clearDialog.open() }
+        Button {
+            text: appModel.diagnosticOperation === "clear_diagnostics" ? "Clearing…" : "Clear codes"
+            enabled: appModel.connected && !appModel.diagnosticOperation
+            onClicked: clearDialog.open()
+        }
         Item { Layout.fillWidth: true }
         Label { text: appModel.diagnosticCodes.length + " codes"; color: "#64748b" }
+        Label {
+            readonly property string updated: appModel.diagnosticUpdatedAt.diagnostics || ""
+            visible: updated.length > 0
+            text: "Updated " + updated
+            color: "#64748b"
+        }
     }
     RowLayout {
         Layout.fillWidth: true
