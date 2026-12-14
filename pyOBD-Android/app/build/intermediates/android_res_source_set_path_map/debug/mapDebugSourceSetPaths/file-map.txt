@@ -1,0 +1,8 @@
+com.farebros.pyobd.app-pngs-0 /Volumes/Alex_SSD/GitHub/PyOBD_Private/pyOBD-Android/app/build/generated/res/pngs/debug
+com.farebros.pyobd.app-updated_navigation_xml-1 /Volumes/Alex_SSD/GitHub/PyOBD_Private/pyOBD-Android/app/build/generated/updated_navigation_xml/debug
+com.farebros.pyobd.app-packageDebugResources-2 /Volumes/Alex_SSD/GitHub/PyOBD_Private/pyOBD-Android/app/build/intermediates/incremental/debug/packageDebugResources/merged.dir
+com.farebros.pyobd.app-packageDebugResources-3 /Volumes/Alex_SSD/GitHub/PyOBD_Private/pyOBD-Android/app/build/intermediates/incremental/debug/packageDebugResources/stripped.dir
+com.farebros.pyobd.app-debug-4 /Volumes/Alex_SSD/GitHub/PyOBD_Private/pyOBD-Android/app/build/intermediates/merged_res/debug/mergeDebugResources
+com.farebros.pyobd.app-debug-5 /Volumes/Alex_SSD/GitHub/PyOBD_Private/pyOBD-Android/app/src/debug/res
+com.farebros.pyobd.app-main-6 /Volumes/Alex_SSD/GitHub/PyOBD_Private/pyOBD-Android/app/src/main/res
+gradleHome-0 /Users/alexfare/.gradle
