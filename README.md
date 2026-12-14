@@ -28,6 +28,11 @@ python -m pip install -r requirements.txt
 python pyobd.py
 ```
 
+## Mobile
+
+- [pyOBD Mobile for iOS](pyOBD-Mobile/)
+- [pyOBD Mobile for Android](pyOBD-Android/) — early preview with Demo mode and read-only Wi-Fi live data.
+
 ## Connecting
 
 Connect an ELM327-compatible adapter, turn the ignition on, open **Settings**, and select a connection method:

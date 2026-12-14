@@ -7,7 +7,15 @@ __pycache__/
 /third-party-licenses/
 *.spec
 /.Notes
+/.idea/
 
 # Xcode user-specific workspace state
 xcuserdata/
 *.xcuserstate
+
+# Android local SDK settings and generated files
+/pyOBD-Android/.gradle/
+/pyOBD-Android/.idea/
+/pyOBD-Android/.kotlin/
+/pyOBD-Android/local.properties
+/pyOBD-Android/**/build/
