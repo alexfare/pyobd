@@ -15,6 +15,7 @@
 		B1CD1ED0F570E6207949F371 /* dtc_codes.json in Resources */ = {isa = PBXBuildFile; fileRef = B2B2497C3B5D0480FD5DFB7C /* dtc_codes.json */; };
 		C6B08F2A31D14C1F86D70322 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C6B08F2931D14C1F86D70322 /* PrivacyInfo.xcprivacy */; };
 		EB034A882F9A9FE09ABE5971 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 302D888DDFAAD44FDEA7549E /* ContentView.swift */; };
+		F0161A79C5E0415AB66CAFF1 /* MobileDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DFC60F2DA6D40529B99B26A /* MobileDashboardView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -31,6 +32,7 @@
 		1CD4FE17FAF02594D7F5A98B /* PyOBDMobileTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PyOBDMobileTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		302D888DDFAAD44FDEA7549E /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		570B1A100B6118DE591BAC7D /* pyOBD Mobile.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "pyOBD Mobile.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		5DFC60F2DA6D40529B99B26A /* MobileDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileDashboardView.swift; sourceTree = "<group>"; };
 		674ACFDD1A37F1D6735BEB23 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		6E98F4CA789CA9618A87EDE2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		92EC36F3024F7ECDE3499E3A /* ConnectionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionManager.swift; sourceTree = "<group>"; };
@@ -86,6 +88,7 @@
 				92EC36F3024F7ECDE3499E3A /* ConnectionManager.swift */,
 				302D888DDFAAD44FDEA7549E /* ContentView.swift */,
 				D062360E434E70702D529755 /* DTCCatalog.swift */,
+				5DFC60F2DA6D40529B99B26A /* MobileDashboardView.swift */,
 				9CF274BD2797F6059EED2C65 /* PyOBDMobileApp.swift */,
 			);
 			path = App;
@@ -202,6 +205,7 @@
 				2E6D331051A525FCC82D5DFE /* ConnectionManager.swift in Sources */,
 				EB034A882F9A9FE09ABE5971 /* ContentView.swift in Sources */,
 				A4C6A20C5D074A03F2E9713B /* DTCCatalog.swift in Sources */,
+				F0161A79C5E0415AB66CAFF1 /* MobileDashboardView.swift in Sources */,
 				91EBFEE584708FFBBC7831A3 /* PyOBDMobileApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

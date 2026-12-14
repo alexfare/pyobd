@@ -186,7 +186,7 @@ enum PIDPollingRate: String, CaseIterable, Identifiable {
     }
 }
 
-enum StandardPID: String, CaseIterable, Identifiable {
+enum StandardPID: String, CaseIterable, Codable, Identifiable {
     case engineLoad = "0104"
     case coolantTemperature = "0105"
     case shortFuelTrimBank1 = "0106"
@@ -472,6 +472,7 @@ final class ConnectionManager: NSObject, ObservableObject {
     private var pendingPIDRemovals: [Int] = []
     private var pidRemovalTask: Task<Void, Never>?
     private var graphPIDNumbers = Set<Int>()
+    private var dashboardPIDNumbers = Set<Int>()
     private var sceneIsActive = true
 
     private static let hostKey = "adapter.wifi.host"
@@ -567,6 +568,10 @@ final class ConnectionManager: NSObject, ObservableObject {
             livePollingTask?.cancel()
             livePollingTask = nil
         }
+    }
+
+    func setDashboardPIDs(_ numbers: Set<Int>) {
+        dashboardPIDNumbers = numbers
     }
 
     func startRecording() {
@@ -1268,8 +1273,7 @@ final class ConnectionManager: NSObject, ObservableObject {
                 if self.transport == .demo {
                     let now = Date()
                     for reading in Self.demoReadings(at: now) {
-                        guard self.shouldPollPID(reading.pid.number),
-                              let interval = self.pollingRate(for: reading.pid.number).interval,
+                        guard let interval = self.livePollingInterval(for: reading.pid.number),
                               now.timeIntervalSince(lastPollDates[reading.pid] ?? .distantPast) >= interval else {
                             continue
                         }
@@ -1280,8 +1284,7 @@ final class ConnectionManager: NSObject, ObservableObject {
                     let now = Date()
                     for pid in self.availablePIDs {
                         guard !Task.isCancelled else { break }
-                        guard self.shouldPollPID(pid.number),
-                              let interval = self.pollingRate(for: pid.number).interval,
+                        guard let interval = self.livePollingInterval(for: pid.number),
                               now.timeIntervalSince(lastPollDates[pid] ?? .distantPast) >= interval else {
                             continue
                         }
@@ -1316,18 +1319,27 @@ final class ConnectionManager: NSObject, ObservableObject {
         isRecording || activeSection == .overview || activeSection == .liveData || activeSection == .graphs
     }
 
-    private func shouldPollPID(_ number: Int) -> Bool {
+    private func livePollingInterval(for number: Int) -> TimeInterval? {
+        let configuredInterval = pollingRate(for: number).interval
+        if activeSection == .overview && dashboardPIDNumbers.contains(number) {
+            return configuredInterval ?? PIDPollingRate.normal.interval
+        }
         if isRecording && visiblePIDNumbers.contains(number) {
-            return true
+            return configuredInterval
         }
-        if activeSection == .graphs {
-            return graphPIDNumbers.contains(number)
+        if activeSection == .graphs && graphPIDNumbers.contains(number) {
+            return configuredInterval
         }
-        return visiblePIDNumbers.contains(number)
+        if activeSection == .liveData && visiblePIDNumbers.contains(number) {
+            return configuredInterval
+        }
+        return nil
     }
 
     private func appendRecording(_ reading: PIDReading) {
-        guard isRecording else { return }
+        guard isRecording,
+              visiblePIDNumbers.contains(reading.pid.number),
+              pollingRate(for: reading.pid.number).interval != nil else { return }
         let fields = [
             recordingTimestampFormatter.string(from: Date()),
             String(format: "%02X", reading.pid.number),
