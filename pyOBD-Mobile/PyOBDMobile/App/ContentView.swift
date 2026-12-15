@@ -11,6 +11,17 @@ struct ContentView: View {
                 .tag(MobileSection.overview)
                 .tabItem { Label("Overview", systemImage: "car.fill") }
 
+            NavigationStack {
+                ScrollView {
+                    MobileDashboardView()
+                        .padding()
+                }
+                .background(Color(.systemGroupedBackground))
+                .navigationTitle("Dashboard")
+            }
+            .tag(MobileSection.dashboard)
+            .tabItem { Label("Dashboard", systemImage: "speedometer") }
+
             LiveDataView()
                 .tag(MobileSection.liveData)
                 .tabItem { Label("Live Data", systemImage: "waveform.path.ecg") }
@@ -276,13 +287,16 @@ private struct OverviewView: View {
     @EnvironmentObject private var connection: ConnectionManager
     @Binding var selectedSection: MobileSection
 
+    private let columns = [
+        GridItem(.flexible(), spacing: 12),
+        GridItem(.flexible(), spacing: 12),
+    ]
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 18) {
                     ConnectionBanner { selectedSection = .connection }
-
-                    MobileDashboardView()
 
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Vehicle").font(.headline)
@@ -294,11 +308,57 @@ private struct OverviewView: View {
                         LabeledContent("Adapter voltage", value: connection.adapterVoltage)
                     }
                     .mobileCard()
+
+                    LazyVGrid(columns: columns, spacing: 12) {
+                        ForEach(connection.liveReadings.prefix(6)) { reading in
+                            VStack(alignment: .leading, spacing: 8) {
+                                Image(systemName: icon(for: reading.pid))
+                                    .font(.title2)
+                                    .foregroundStyle(.tint)
+                                Text(reading.formattedValue)
+                                    .font(.title3.weight(.semibold))
+                                    .monospacedDigit()
+                                Text(reading.pid.name)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(2)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 110, alignment: .leading)
+                            .mobileCard()
+                        }
+                    }
+
+                    if connection.liveReadings.isEmpty {
+                        ContentUnavailableView(
+                            "Waiting for vehicle data",
+                            systemImage: "gauge.with.dots.needle.0percent",
+                            description: Text("Connect an adapter to begin reading supported PIDs.")
+                        )
+                    }
                 }
                 .padding()
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("pyOBD Mobile")
+        }
+    }
+
+    private func icon(for pid: StandardPID) -> String {
+        switch pid {
+        case .engineRPM: "gauge.with.dots.needle.67percent"
+        case .vehicleSpeed: "speedometer"
+        case .coolantTemperature, .intakeTemperature, .ambientTemperature,
+             .engineOilTemperature, .catalystTemperature: "thermometer.medium"
+        case .engineLoad, .throttlePosition, .fuelLevel,
+             .shortFuelTrimBank1, .longFuelTrimBank1,
+             .shortFuelTrimBank2, .longFuelTrimBank2: "percent"
+        case .controlModuleVoltage: "bolt.fill"
+        case .fuelPressure, .intakeManifoldPressure, .barometricPressure: "gauge.open.with.lines.needle.33percent"
+        case .massAirFlow: "wind"
+        case .timingAdvance, .fuelInjectionTiming: "clock.arrow.circlepath"
+        case .engineRunTime, .distanceWithMIL, .warmupsSinceClear,
+             .distanceSinceClear: "clock"
+        case .engineFuelRate: "fuelpump.fill"
         }
     }
 }

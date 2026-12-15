@@ -89,17 +89,7 @@ struct MobileDashboardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ViewThatFits(in: .horizontal) {
-                HStack {
-                    Text("Dashboard").font(.headline)
-                    Spacer()
-                    dashboardControls
-                }
-                VStack(alignment: .leading) {
-                    Text("Dashboard").font(.headline)
-                    dashboardControls
-                }
-            }
+            dashboardControls
 
             if selected.gauges.isEmpty {
                 Button {
@@ -166,6 +156,8 @@ struct MobileDashboardView: View {
             }
             .accessibilityLabel("Select dashboard")
             .accessibilityValue(selected.name)
+
+            Spacer(minLength: 0)
 
             Button("Edit") {
                 editRequest = EditRequest(dashboard: selected, isNew: false)

@@ -49,6 +49,7 @@ struct DiscoveredAdapter: Identifiable {
 
 enum MobileSection: Hashable {
     case overview
+    case dashboard
     case liveData
     case graphs
     case diagnostics
@@ -1297,7 +1298,9 @@ final class ConnectionManager: NSObject, ObservableObject {
                 }
                 try? await Task.sleep(for: .milliseconds(25))
             }
-            self.livePollingTask = nil
+            if !Task.isCancelled {
+                self.livePollingTask = nil
+            }
         }
     }
 
@@ -1316,12 +1319,13 @@ final class ConnectionManager: NSObject, ObservableObject {
     }
 
     private var shouldPollLiveData: Bool {
-        isRecording || activeSection == .overview || activeSection == .liveData || activeSection == .graphs
+        isRecording || activeSection == .overview || activeSection == .dashboard
+            || activeSection == .liveData || activeSection == .graphs
     }
 
     private func livePollingInterval(for number: Int) -> TimeInterval? {
         let configuredInterval = pollingRate(for: number).interval
-        if activeSection == .overview && dashboardPIDNumbers.contains(number) {
+        if activeSection == .dashboard && dashboardPIDNumbers.contains(number) {
             return configuredInterval ?? PIDPollingRate.normal.interval
         }
         if isRecording && visiblePIDNumbers.contains(number) {
@@ -1330,7 +1334,7 @@ final class ConnectionManager: NSObject, ObservableObject {
         if activeSection == .graphs && graphPIDNumbers.contains(number) {
             return configuredInterval
         }
-        if activeSection == .liveData && visiblePIDNumbers.contains(number) {
+        if (activeSection == .overview || activeSection == .liveData) && visiblePIDNumbers.contains(number) {
             return configuredInterval
         }
         return nil
