@@ -345,6 +345,21 @@ struct VehicleProfile: Codable, Identifiable, Equatable {
     var visiblePIDNumbers: [Int]
     var favoritePIDNumbers: [Int]
     var pollingRates: [String: String]
+    var maintenanceEntries: [MaintenanceEntry]? = nil
+}
+
+struct MaintenanceEntry: Codable, Identifiable, Equatable {
+    enum DistanceUnit: String, Codable, CaseIterable {
+        case miles = "mi"
+        case kilometers = "km"
+    }
+
+    var id = UUID()
+    var service: String
+    var date: Date
+    var odometer: Int?
+    var distanceUnit: DistanceUnit
+    var notes: String
 }
 
 enum OBDCommandError: LocalizedError {
@@ -680,6 +695,24 @@ final class ConnectionManager: NSObject, ObservableObject {
             activeVehicleProfileID = nil
             loadPIDPreferences()
         }
+        saveVehicleProfiles()
+    }
+
+    func saveMaintenanceEntry(_ entry: MaintenanceEntry, for profileID: UUID) {
+        guard let index = vehicleProfiles.firstIndex(where: { $0.id == profileID }) else { return }
+        var entries = vehicleProfiles[index].maintenanceEntries ?? []
+        if let entryIndex = entries.firstIndex(where: { $0.id == entry.id }) {
+            entries[entryIndex] = entry
+        } else {
+            entries.append(entry)
+        }
+        vehicleProfiles[index].maintenanceEntries = entries
+        saveVehicleProfiles()
+    }
+
+    func deleteMaintenanceEntry(_ entryID: UUID, from profileID: UUID) {
+        guard let index = vehicleProfiles.firstIndex(where: { $0.id == profileID }) else { return }
+        vehicleProfiles[index].maintenanceEntries?.removeAll { $0.id == entryID }
         saveVehicleProfiles()
     }
 

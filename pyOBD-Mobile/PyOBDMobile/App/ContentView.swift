@@ -355,6 +355,7 @@ private struct OverviewView: View {
 private struct VehicleProfilesView: View {
     @EnvironmentObject private var connection: ConnectionManager
     @State private var showingNewProfile = false
+    @State private var maintenanceProfile: VehicleProfile?
 
     var body: some View {
         NavigationStack {
@@ -363,27 +364,40 @@ private struct VehicleProfilesView: View {
                     ContentUnavailableView(
                         "No vehicle profiles",
                         systemImage: "car.2",
-                        description: Text("Save a vehicle to keep its Live Data selections and polling speeds.")
+                        description: Text("Add a vehicle to track maintenance and save its Live Data preferences.")
                     )
                 } else {
                     Section("Vehicles") {
                         ForEach(connection.vehicleProfiles) { profile in
-                            Button {
-                                connection.selectVehicleProfile(profile.id)
-                            } label: {
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Text(profile.nickname).foregroundStyle(.primary)
-                                        Text(profile.vin.isEmpty ? "No VIN saved" : profile.vin)
-                                            .font(.caption.monospaced())
-                                            .foregroundStyle(.secondary)
+                            HStack {
+                                Button {
+                                    connection.selectVehicleProfile(profile.id)
+                                } label: {
+                                    HStack {
+                                        VStack(alignment: .leading, spacing: 3) {
+                                            Text(profile.nickname).foregroundStyle(.primary)
+                                            Text(profile.vin.isEmpty ? "No VIN saved" : profile.vin)
+                                                .font(.caption.monospaced())
+                                                .foregroundStyle(.secondary)
+                                        }
+                                        Spacer()
+                                        if connection.activeVehicleProfileID == profile.id {
+                                            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                                        }
                                     }
-                                    Spacer()
-                                    if connection.activeVehicleProfileID == profile.id {
-                                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                                    }
+                                    .contentShape(Rectangle())
                                 }
+
+                                Button {
+                                    maintenanceProfile = profile
+                                } label: {
+                                    Label("Maintenance", systemImage: "wrench.and.screwdriver")
+                                        .labelStyle(.iconOnly)
+                                        .frame(minWidth: 44, minHeight: 44)
+                                }
+                                .accessibilityLabel("Maintenance for \(profile.nickname)")
                             }
+                            .buttonStyle(.borderless)
                             .swipeActions {
                                 Button("Delete", systemImage: "trash", role: .destructive) {
                                     connection.deleteVehicleProfile(profile.id)
@@ -409,6 +423,9 @@ private struct VehicleProfilesView: View {
             }
             .sheet(isPresented: $showingNewProfile) {
                 NewVehicleProfileView()
+            }
+            .sheet(item: $maintenanceProfile) { profile in
+                VehicleMaintenanceView(profileID: profile.id, vehicleName: profile.nickname)
             }
         }
     }
@@ -444,6 +461,154 @@ private struct NewVehicleProfileView: View {
                         dismiss()
                     }
                     .disabled(nickname.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+    }
+}
+
+private struct VehicleMaintenanceView: View {
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var connection: ConnectionManager
+    @State private var entryToEdit: MaintenanceEntry?
+
+    let profileID: UUID
+    let vehicleName: String
+
+    private var entries: [MaintenanceEntry] {
+        let profile = connection.vehicleProfiles.first { $0.id == profileID }
+        return (profile?.maintenanceEntries ?? []).sorted { $0.date > $1.date }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section(vehicleName) {
+                    if entries.isEmpty {
+                        ContentUnavailableView(
+                            "No service history",
+                            systemImage: "wrench.and.screwdriver",
+                            description: Text("Add an entry when you service this vehicle.")
+                        )
+                    }
+                    ForEach(entries) { entry in
+                        Button {
+                            entryToEdit = entry
+                        } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(entry.service)
+                                    .font(.headline)
+                                    .foregroundStyle(.primary)
+                                Text(entry.date, format: .dateTime.year().month().day())
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                if let odometer = entry.odometer {
+                                    Text("\(odometer.formatted()) \(entry.distanceUnit.rawValue)")
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                }
+                                if !entry.notes.isEmpty {
+                                    Text(entry.notes)
+                                        .font(.footnote)
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(2)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .swipeActions(allowsFullSwipe: false) {
+                            Button("Delete", systemImage: "trash", role: .destructive) {
+                                connection.deleteMaintenanceEntry(entry.id, from: profileID)
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Maintenance")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Done") { dismiss() }
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Add service", systemImage: "plus") {
+                        entryToEdit = MaintenanceEntry(
+                            service: "",
+                            date: .now,
+                            distanceUnit: entries.first?.distanceUnit ?? .miles,
+                            notes: ""
+                        )
+                    }
+                }
+            }
+            .sheet(item: $entryToEdit) { entry in
+                MaintenanceEntryEditor(entry: entry) { updatedEntry in
+                    connection.saveMaintenanceEntry(updatedEntry, for: profileID)
+                }
+            }
+        }
+    }
+}
+
+private struct MaintenanceEntryEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: MaintenanceEntry
+    @State private var odometerText: String
+
+    private let onSave: (MaintenanceEntry) -> Void
+
+    init(entry: MaintenanceEntry, onSave: @escaping (MaintenanceEntry) -> Void) {
+        _draft = State(initialValue: entry)
+        _odometerText = State(initialValue: entry.odometer.map { String($0) } ?? "")
+        self.onSave = onSave
+    }
+
+    private var service: String { draft.service.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var odometerInput: String { odometerText.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var odometer: Int? { Int(odometerInput) }
+    private var validOdometer: Bool { odometerInput.isEmpty || odometer.map { $0 >= 0 } == true }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Service") {
+                    TextField("Service name", text: $draft.service, prompt: Text("e.g. Oil change"))
+                    DatePicker("Date", selection: $draft.date, displayedComponents: .date)
+                }
+                Section("Odometer") {
+                    TextField("Reading (optional)", text: $odometerText)
+                        .keyboardType(.numberPad)
+                    Picker("Unit", selection: $draft.distanceUnit) {
+                        Text("Miles").tag(MaintenanceEntry.DistanceUnit.miles)
+                        Text("Kilometers").tag(MaintenanceEntry.DistanceUnit.kilometers)
+                    }
+                    if !validOdometer {
+                        Text("Enter a nonnegative whole number.")
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                    }
+                }
+                Section("Notes") {
+                    TextField("Notes (optional)", text: $draft.notes, axis: .vertical)
+                        .lineLimit(3...6)
+                }
+            }
+            .navigationTitle("Service Entry")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        draft.service = service
+                        draft.odometer = odometer
+                        onSave(draft)
+                        dismiss()
+                    }
+                    .disabled(service.isEmpty || !validOdometer)
                 }
             }
         }

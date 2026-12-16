@@ -2,6 +2,7 @@
 
 from collections import defaultdict, deque
 import csv
+from datetime import date
 import json
 from pathlib import Path
 import re
@@ -36,6 +37,7 @@ class AppModel(QObject):
     graphSamplesChanged = Signal("QStringList", arguments=["pids"])
     graphHistoryCleared = Signal()
     profileChanged = Signal()
+    maintenanceChanged = Signal()
     diagnosticsChanged = Signal()
     sessionsChanged = Signal()
     traceChanged = Signal()
@@ -47,6 +49,7 @@ class AppModel(QObject):
 
     def __init__(self):
         super().__init__()
+        self.profileChanged.connect(self.maintenanceChanged.emit)
         self._page = "Overview"
         self._settings_section = "General"
         self._connection = ConnectionState()
@@ -290,6 +293,11 @@ class AppModel(QObject):
             {},
         )
         return dict(profile)
+
+    @Property("QVariantList", notify=maintenanceChanged)
+    def maintenanceEntries(self):
+        entries = self.activeVehicleProfile.get("maintenance_entries", [])
+        return sorted(entries, key=lambda entry: entry["date"], reverse=True)
 
     @Property(str, notify=profileChanged)
     def vehicleProfileStatus(self):
@@ -1465,6 +1473,78 @@ class AppModel(QObject):
         self._vehicle_profile_status = "Vehicle profile deleted"
         self.profileChanged.emit()
         self.stateChanged.emit()
+
+    @Slot(str, str, str, str, str, str, str, result=str)
+    def save_maintenance_entry(self, profile_id, entry_id, service, service_date, odometer, unit, notes):
+        service = service.strip()
+        if not service:
+            return "Enter a service name."
+        service_date = service_date.strip()
+        try:
+            parsed_date = date.fromisoformat(service_date)
+        except ValueError:
+            return "Enter a valid date (YYYY-MM-DD)."
+        if parsed_date.isoformat() != service_date:
+            return "Enter a valid date (YYYY-MM-DD)."
+        odometer = odometer.strip()
+        if odometer and not re.fullmatch(r"[0-9]{1,12}", odometer):
+            return "Enter an odometer reading of up to 12 digits."
+        if unit not in ("mi", "km"):
+            return "Choose miles or kilometers."
+
+        profile = self._maintenance_profile(profile_id)
+        if profile is None:
+            return "This vehicle profile is no longer available."
+        entries = list(profile.get("maintenance_entries", []))
+        entry = {
+            "id": entry_id or uuid4().hex,
+            "service": service,
+            "date": service_date,
+            "odometer": int(odometer) if odometer else None,
+            "unit": unit,
+            "notes": notes.strip(),
+        }
+        if entry_id:
+            for index, previous in enumerate(entries):
+                if previous["id"] == entry_id:
+                    entries[index] = entry
+                    break
+            else:
+                return "This service entry is no longer available."
+        else:
+            entries.append(entry)
+        return self._save_maintenance_entries(profile, entries)
+
+    @Slot(str, str, result=str)
+    def delete_maintenance_entry(self, profile_id, entry_id):
+        profile = self._maintenance_profile(profile_id)
+        if profile is None:
+            return "This vehicle profile is no longer available."
+        entries = [
+            entry for entry in profile.get("maintenance_entries", [])
+            if entry["id"] != entry_id
+        ]
+        return self._save_maintenance_entries(profile, entries)
+
+    def _maintenance_profile(self, profile_id):
+        return next(
+            (profile for profile in self._profiles if profile.get("profile_id") == profile_id),
+            None,
+        )
+
+    def _save_maintenance_entries(self, profile, entries):
+        previous = profile.get("maintenance_entries")
+        profile["maintenance_entries"] = entries
+        try:
+            self._store.save_profiles(self._profiles)
+        except OSError:
+            if previous is None:
+                profile.pop("maintenance_entries")
+            else:
+                profile["maintenance_entries"] = previous
+            return "Could not save maintenance history."
+        self.maintenanceChanged.emit()
+        return ""
 
     @Slot(str)
     def select_vehicle_profile(self, profile_id):

@@ -5,10 +5,13 @@ import QtQuick.Layouts
 RowLayout {
     id: root
     property string profileId: ""
+    property string maintenanceError: ""
     spacing: 12
 
     function loadProfile() {
         const profile = appModel.activeVehicleProfile
+        if (profileId !== (profile.profile_id || ""))
+            maintenanceError = ""
         profileId = profile.profile_id || ""
         vinField.text = profile.vin || ""
         nicknameField.text = profile.nickname || ""
@@ -113,8 +116,157 @@ RowLayout {
                     }
                     Label { text: appModel.vehicleProfileStatus; color: "#64748b"; Layout.fillWidth: true }
                 }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: root.profileId.length > 0
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Label {
+                            text: "Maintenance"
+                            font.pixelSize: 20
+                            font.bold: true
+                            Layout.fillWidth: true
+                        }
+                        Button { text: "Add service"; onClicked: serviceDialog.openEntry(null) }
+                    }
+                    Label {
+                        text: "No service records"
+                        color: "#64748b"
+                        visible: appModel.maintenanceEntries.length === 0
+                    }
+                    Label {
+                        text: root.maintenanceError
+                        visible: text.length > 0
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                    }
+                    Repeater {
+                        model: appModel.maintenanceEntries
+                        delegate: RowLayout {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                Label {
+                                    text: modelData.service
+                                    textFormat: Text.PlainText
+                                    font.bold: true
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.Wrap
+                                }
+                                Label {
+                                    text: modelData.odometer === null || modelData.odometer === undefined
+                                        ? modelData.date
+                                        : modelData.date + " · " + modelData.odometer + " " + modelData.unit
+                                    color: "#64748b"
+                                }
+                                Label {
+                                    text: modelData.notes
+                                    textFormat: Text.PlainText
+                                    visible: text.length > 0
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.Wrap
+                                }
+                            }
+                            Button { text: "Edit"; onClicked: serviceDialog.openEntry(modelData) }
+                            Button {
+                                text: "Delete"
+                                onClicked: {
+                                    deleteServiceDialog.profileId = root.profileId
+                                    deleteServiceDialog.entryId = modelData.id
+                                    deleteServiceDialog.open()
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
+    }
+
+    Dialog {
+        id: serviceDialog
+        property string profileId: ""
+        property string entryId: ""
+
+        function openEntry(entry) {
+            profileId = root.profileId
+            entryId = entry ? entry.id : ""
+            serviceName.text = entry ? entry.service : ""
+            serviceDate.text = entry ? entry.date : Qt.formatDate(new Date(), "yyyy-MM-dd")
+            serviceOdometer.text = entry && entry.odometer !== null && entry.odometer !== undefined
+                ? String(entry.odometer) : ""
+            const latest = appModel.maintenanceEntries[0]
+            serviceUnit.currentIndex = (entry ? entry.unit : latest && latest.unit) === "km" ? 1 : 0
+            serviceNotes.text = entry ? entry.notes : ""
+            serviceError.text = ""
+            open()
+        }
+
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(440, Overlay.overlay.width - 32)
+        title: entryId ? "Edit service" : "Add service"
+        modal: true
+        contentItem: ColumnLayout {
+            spacing: 8
+            Label { text: "Service name" }
+            TextField { id: serviceName; Layout.fillWidth: true; placeholderText: "e.g. Oil change" }
+            Label { text: "Date (YYYY-MM-DD)" }
+            TextField { id: serviceDate; Layout.fillWidth: true }
+            Label { text: "Odometer (optional)" }
+            RowLayout {
+                Layout.fillWidth: true
+                TextField {
+                    id: serviceOdometer
+                    Layout.fillWidth: true
+                    inputMethodHints: Qt.ImhDigitsOnly
+                }
+                ComboBox { id: serviceUnit; model: ["Miles", "Kilometers"] }
+            }
+            Label { text: "Notes" }
+            TextArea {
+                id: serviceNotes
+                Layout.fillWidth: true
+                Layout.preferredHeight: 88
+                wrapMode: TextEdit.Wrap
+                placeholderText: "Optional"
+            }
+            Label {
+                id: serviceError
+                visible: text.length > 0
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+            }
+        }
+        footer: DialogButtonBox {
+            Button { text: "Cancel"; onClicked: serviceDialog.reject() }
+            Button {
+                text: "Save"
+                highlighted: true
+                enabled: serviceName.text.trim().length > 0 && serviceDate.text.trim().length > 0
+                onClicked: {
+                    serviceError.text = appModel.save_maintenance_entry(
+                        serviceDialog.profileId, serviceDialog.entryId, serviceName.text,
+                        serviceDate.text, serviceOdometer.text, serviceUnit.currentIndex === 0 ? "mi" : "km",
+                        serviceNotes.text
+                    )
+                    if (!serviceError.text)
+                        serviceDialog.accept()
+                }
+            }
+        }
+    }
+
+    Dialog {
+        id: deleteServiceDialog
+        property string profileId: ""
+        property string entryId: ""
+        anchors.centerIn: Overlay.overlay
+        title: "Delete service record?"
+        modal: true
+        standardButtons: Dialog.Yes | Dialog.No
+        onAccepted: root.maintenanceError = appModel.delete_maintenance_entry(profileId, entryId)
+        Label { text: "This service record will be permanently removed." }
     }
 
     Dialog {
